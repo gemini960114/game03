@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yu-Gi-Oh! Card Shop | 遊戲王卡片專賣店</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        .card-gradient {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #334155;
+            transition: all 0.3s ease;
+        }
+
+        .card-gradient:hover {
+            transform: translateY(-5px);
+            border-color: #38bdf8;
+            box-shadow: 0 10px 20px -5px rgba(56, 189, 248, 0.3);
+        }
+
+        .ygo-gold {
+            color: #fbbf24;
+        }
+
+        .cart-count {
+            animation: bounce 0.5s ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        /* 隱藏捲軸但保留功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- 導覽列 -->
+    <nav class="sticky top-0 z-50 bg-slate-900/80 backdrop-blur-md border-b border-slate-700 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <div class="w-10 h-10 bg-amber-500 rounded-full flex items-center justify-center font-bold text-slate-900">王</div>
+            <h1 class="text-xl font-bold tracking-wider ygo-gold">DUEL SHOP</h1>
+        </div>
+        
+        <div class="hidden md:flex gap-8 text-sm font-medium">
+            <a href="#" class="hover:text-amber-400 transition">首頁</a>
+            <a href="#" class="hover:text-amber-400 transition">新卡速報</a>
+            <a href="#" class="hover:text-amber-400 transition">限定商品</a>
+            <a href="#" class="hover:text-amber-400 transition">關於我們</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="relative cursor-pointer group" onclick="toggleCart()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 group-hover:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span id="cart-counter" class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主視覺區 -->
+    <header class="relative h-[400px] flex items-center justify-center overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-b from-transparent to-[#0f172a] z-10"></div>
+        <div class="absolute inset-0 opacity-30 bg-[url('https://images.unsplash.com/photo-1614850523296-d8c1af93d400?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80')] bg-cover bg-center"></div>
+        <div class="relative z-20 text-center px-4">
+            <h2 class="text-4xl md:text-6xl font-bold mb-4 drop-shadow-lg">決鬥者，召喚你的靈魂</h2>
+            <p class="text-slate-400 max-w-lg mx-auto mb-8">收錄最新 1201 系列，從青眼白龍到黑魔導，所有傳奇卡片盡在於此。</p>
+            <div class="flex gap-4 justify-center">
+                <button class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-8 py-3 rounded-full transition transform hover:scale-105">
+                    立即挑選
+                </button>
+                <button class="border border-slate-500 hover:border-amber-400 px-8 py-3 rounded-full transition">
+                    近期賽事
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 商品過濾與列表 -->
+    <main class="max-w-7xl mx-auto px-6 py-12">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+            <div>
+                <h3 class="text-2xl font-bold mb-1 text-white">熱門卡片</h3>
+                <p class="text-slate-400 text-sm">當前環境最受歡迎的卡片選擇</p>
+            </div>
+            
+            <div class="flex gap-2 bg-slate-800 p-1 rounded-lg">
+                <button onclick="filterCards('all')" class="filter-btn px-4 py-2 rounded-md text-sm transition bg-amber-500 text-slate-900 font-bold">全部</button>
+                <button onclick="filterCards('monster')" class="filter-btn px-4 py-2 rounded-md text-sm transition hover:bg-slate-700">怪獸</button>
+                <button onclick="filterCards('spell')" class="filter-btn px-4 py-2 rounded-md text-sm transition hover:bg-slate-700">魔法</button>
+                <button onclick="filterCards('trap')" class="filter-btn px-4 py-2 rounded-md text-sm transition hover:bg-slate-700">陷阱</button>
+            </div>
+        </div>
+
+        <!-- 卡片網格 -->
+        <div id="card-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <!-- 卡片會由 JS 動態生成 -->
+        </div>
+    </main>
+
+    <!-- 購物車側欄 -->
+    <div id="cart-drawer" class="fixed inset-y-0 right-0 w-full md:w-96 bg-slate-900 border-l border-slate-700 shadow-2xl transform translate-x-full transition-transform duration-300 z-[60] flex flex-col">
+        <div class="p-6 border-b border-slate-800 flex justify-between items-center">
+            <h4 class="text-xl font-bold">我的購物車</h4>
+            <button onclick="toggleCart()" class="text-slate-400 hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-4 no-scrollbar">
+            <!-- 購物車項目 -->
+            <p class="text-center text-slate-500 py-10">您的購物車是空的</p>
+        </div>
+
+        <div class="p-6 border-t border-slate-800 bg-slate-950">
+            <div class="flex justify-between items-center mb-6">
+                <span class="text-slate-400">總計</span>
+                <span id="cart-total" class="text-2xl font-bold ygo-gold">$0</span>
+            </div>
+            <button class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-4 rounded-xl transition shadow-lg shadow-amber-500/20">
+                前往結帳
+            </button>
+        </div>
+    </div>
+
+    <!-- 卡片詳細彈出視窗 -->
+    <div id="card-modal" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4">
+        <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
+        <div class="bg-slate-800 w-full max-w-2xl rounded-2xl overflow-hidden relative z-10 flex flex-col md:flex-row shadow-2xl">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white z-20 bg-slate-900/50 p-2 rounded-full">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+            <div id="modal-image" class="w-full md:w-1/2 bg-slate-900 flex items-center justify-center p-8">
+                <!-- 圖片預留 -->
+            </div>
+            <div class="w-full md:w-1/2 p-8 flex flex-col">
+                <div id="modal-tag" class="text-xs font-bold uppercase tracking-widest text-amber-500 mb-2">怪獸卡</div>
+                <h3 id="modal-name" class="text-2xl font-bold mb-4">卡片名稱</h3>
+                <div class="flex gap-4 mb-6">
+                    <div class="bg-slate-700 px-3 py-1 rounded text-xs">ATK <span id="modal-atk">2500</span></div>
+                    <div class="bg-slate-700 px-3 py-1 rounded text-xs">DEF <span id="modal-def">2100</span></div>
+                </div>
+                <p id="modal-desc" class="text-slate-400 text-sm leading-relaxed mb-auto">
+                    卡片描述文字...
+                </p>
+                <div class="mt-8 pt-6 border-t border-slate-700">
+                    <div class="flex justify-between items-center">
+                        <span id="modal-price" class="text-2xl font-bold ygo-gold">$999</span>
+                        <button id="modal-add-btn" class="bg-white text-slate-900 font-bold px-6 py-2 rounded-lg hover:bg-amber-400 transition">加入購物車</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頁尾 -->
+    <footer class="bg-slate-950 border-t border-slate-800 py-12 px-6 mt-20">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+            <div class="text-center md:text-left">
+                <div class="flex items-center gap-2 mb-4 justify-center md:justify-start">
+                    <div class="w-8 h-8 bg-amber-500 rounded-full flex items-center justify-center font-bold text-slate-900 text-xs">王</div>
+                    <h1 class="text-lg font-bold tracking-wider ygo-gold">DUEL SHOP</h1>
+                </div>
+                <p class="text-slate-500 text-sm">© 2024 決鬥者商店版權所有。<br>僅供示範，不代表官方立場。</p>
+            </div>
+            <div class="flex gap-6">
+                <a href="#" class="text-slate-400 hover:text-white transition">隱私政策</a>
+                <a href="#" class="text-slate-400 hover:text-white transition">服務條款</a>
+                <a href="#" class="text-slate-400 hover:text-white transition">聯繫我們</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 模擬卡片數據
+        const cards = [
+            { id: 1, name: "黑魔導", type: "monster", price: 1200, img: "https://images.ygoprodeck.com/images/cards/46986414.jpg", atk: 2500, def: 2100, desc: "作為魔法師，其攻擊力、守備力都是最高級別的。" },
+            { id: 2, name: "青眼白龍", type: "monster", price: 2500, img: "https://images.ygoprodeck.com/images/cards/89631139.jpg", atk: 3000, def: 2500, desc: "以高攻擊力著稱的傳說之龍。任何對手都能粉碎，其破壞力不可估量。" },
+            { id: 3, name: "死者蘇生", type: "spell", price: 500, img: "https://images.ygoprodeck.com/images/cards/83764718.jpg", atk: "-", def: "-", desc: "以自己或對手墓地1隻怪獸為對象才能發動。將該怪獸在自己場上特殊召喚。" },
+            { id: 4, name: "神聖防護罩-反射鏡力", type: "trap", price: 450, img: "https://images.ygoprodeck.com/images/cards/44095762.jpg", atk: "-", def: "-", desc: "對方怪獸攻擊宣言時才能發動。對方場上的攻擊表示怪獸全部破壞。" },
+            { id: 5, name: "真紅眼黑龍", type: "monster", price: 1800, img: "https://images.ygoprodeck.com/images/cards/74677422.jpg", atk: 2400, def: 2000, desc: "擁有真紅之眼的黑龍。憤怒的黑炎會燒盡眼前一切事物。" },
+            { id: 6, name: "強欲之壺", type: "spell", price: 2000, img: "https://images.ygoprodeck.com/images/cards/55144522.jpg", atk: "-", def: "-", desc: "從自己卡組抽2張卡。" },
+            { id: 7, name: "黑魔導女孩", type: "monster", price: 3000, img: "https://images.ygoprodeck.com/images/cards/38033121.jpg", atk: 2000, def: 1700, desc: "這張卡的攻擊力上升雙方墓地的「黑魔導」「混沌黑魔導」數量×300。" },
+            { id: 8, name: "神之宣告", type: "trap", price: 800, img: "https://images.ygoprodeck.com/images/cards/41420027.jpg", atk: "-", def: "-", desc: "支付一半生命值才能發動。魔法、陷阱發動，或怪獸召喚、特殊召喚無效並破壞。" }
+        ];
+
+        let cart = [];
+
+        // 初始化渲染
+        function init() {
+            renderCards(cards);
+        }
+
+        // 渲染卡片列表
+        function renderCards(cardsToRender) {
+            const grid = document.getElementById('card-grid');
+            grid.innerHTML = '';
+            
+            cardsToRender.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'card-gradient rounded-xl p-4 flex flex-col group';
+                cardEl.innerHTML = `
+                    <div class="relative aspect-[3/4] mb-4 overflow-hidden rounded-lg cursor-pointer" onclick="openModal(${card.id})">
+                        <img src="${card.img}" alt="${card.name}" class="w-full h-full object-cover transition transform group-hover:scale-110" onerror="this.src='https://via.placeholder.com/300x420?text=Card+Image'">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                            <span class="bg-white text-slate-900 px-4 py-2 rounded-full font-bold text-sm">查看詳情</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-bold text-lg">${card.name}</h4>
+                        <span class="text-[10px] bg-slate-700 px-2 py-0.5 rounded text-slate-300 uppercase">${card.type === 'monster' ? '怪獸' : card.type === 'spell' ? '魔法' : '陷阱'}</span>
+                    </div>
+                    <p class="text-slate-400 text-xs mb-4 line-clamp-2">${card.desc}</p>
+                    <div class="mt-auto flex justify-between items-center">
+                        <span class="text-xl font-bold ygo-gold">$${card.price}</span>
+                        <button onclick="addToCart(${card.id})" class="p-2 bg-slate-700 hover:bg-amber-500 hover:text-slate-900 rounded-lg transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(cardEl);
+            });
+        }
+
+        // 過濾卡片
+        function filterCards(type) {
+            // 更新按鈕樣式
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-slate-900', 'font-bold');
+                btn.classList.add('hover:bg-slate-700');
+            });
+            event.target.classList.add('bg-amber-500', 'text-slate-900', 'font-bold');
+            event.target.classList.remove('hover:bg-slate-700');
+
+            if (type === 'all') {
+                renderCards(cards);
+            } else {
+                const filtered = cards.filter(c => c.type === type);
+                renderCards(filtered);
+            }
+        }
+
+        // 購物車功能
+        function toggleCart() {
+            const drawer = document.getElementById('cart-drawer');
+            drawer.classList.toggle('translate-x-full');
+        }
+
+        function addToCart(id) {
+            const card = cards.find(c => c.id === id);
+            cart.push(card);
+            updateCartUI();
+            
+            // 加入購物車後打開側欄 (可選)
+            // if (document.getElementById('cart-drawer').classList.contains('translate-x-full')) toggleCart();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const container = document.getElementById('cart-items');
+            const counter = document.getElementById('cart-counter');
+            const totalEl = document.getElementById('cart-total');
+            
+            counter.innerText = cart.length;
+            counter.classList.add('cart-count');
+            setTimeout(() => counter.classList.remove('cart-count'), 500);
+
+            if (cart.length === 0) {
+                container.innerHTML = '<p class="text-center text-slate-500 py-10">您的購物車是空的</p>';
+                totalEl.innerText = '$0';
+                return;
+            }
+
+            container.innerHTML = '';
+            let total = 0;
+            cart.forEach((item, index) => {
+                total += item.price;
+                const itemEl = document.createElement('div');
+                itemEl.className = 'flex gap-4 bg-slate-800 p-3 rounded-xl border border-slate-700 group';
+                itemEl.innerHTML = `
+                    <img src="${item.img}" class="w-16 h-20 object-cover rounded" onerror="this.src='https://via.placeholder.com/64x80'">
+                    <div class="flex-1">
+                        <h5 class="font-bold text-sm">${item.name}</h5>
+                        <p class="text-amber-500 font-bold">$${item.price}</p>
+                    </div>
+                    <button onclick="removeFromCart(${index})" class="text-slate-500 hover:text-red-400 p-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                `;
+                container.appendChild(itemEl);
+            });
+            totalEl.innerText = `$${total}`;
+        }
+
+        // 詳情 Modal 功能
+        function openModal(id) {
+            const card = cards.find(c => c.id === id);
+            const modal = document.getElementById('card-modal');
+            
+            document.getElementById('modal-image').innerHTML = `<img src="${card.img}" class="h-full shadow-2xl rounded" onerror="this.src='https://via.placeholder.com/300x420'">`;
+            document.getElementById('modal-name').innerText = card.name;
+            document.getElementById('modal-price').innerText = `$${card.price}`;
+            document.getElementById('modal-desc').innerText = card.desc;
+            document.getElementById('modal-atk').innerText = card.atk;
+            document.getElementById('modal-def').innerText = card.def;
+            document.getElementById('modal-tag').innerText = card.type === 'monster' ? '怪獸卡' : card.type === 'spell' ? '魔法卡' : '陷阱卡';
+            
+            document.getElementById('modal-add-btn').onclick = () => {
+                addToCart(card.id);
+                closeModal();
+            };
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('card-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        // 啟動程式
+        window.onload = init;
+    </script>
+</body>
+</html>
